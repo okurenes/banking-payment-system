@@ -1,0 +1,264 @@
+{
+  "info": {
+    "name": "Banking Payment System API",
+    "description": "Manuel test ve keşif testleri için Postman koleksiyonu. Akış sırasıyla çalıştırılmalıdır: Register -> Login -> Create Account -> Deposit -> Withdraw -> Transfer.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "access_token", "value": "" },
+    { "key": "account_number", "value": "" },
+    { "key": "second_account_number", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      }
+    },
+    {
+      "name": "Auth - Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"demo\",\n  \"email\": \"demo@example.com\",\n  \"full_name\": \"Demo User\",\n  \"password\": \"DemoPass123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('access_token', body.access_token);",
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Access token present', () => pm.expect(body.access_token).to.be.a('string'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+        "url": "{{base_url}}/auth/login",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "username", "value": "demo" },
+            { "key": "password", "value": "DemoPass123" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Auth - Me",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/auth/me"
+      }
+    },
+    {
+      "name": "Accounts - Create (TRY checking)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('account_number', body.account_number);",
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Balance starts at 0.00', () => pm.expect(body.balance).to.eql('0.00'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_type\": \"checking\",\n  \"currency\": \"TRY\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Accounts - Create second (TRY savings)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('second_account_number', body.account_number);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/accounts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"account_type\": \"savings\",\n  \"currency\": \"TRY\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Accounts - List",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/accounts"
+      }
+    },
+    {
+      "name": "Accounts - Get Balance",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/accounts/{{account_number}}/balance"
+      }
+    },
+    {
+      "name": "Transactions - Deposit 500.00",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/accounts/{{account_number}}/deposit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"500.00\",\n  \"description\": \"ilk yatirim\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Transactions - Withdraw 120.50",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/accounts/{{account_number}}/withdraw",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"120.50\",\n  \"description\": \"market\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Transactions - History",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/accounts/{{account_number}}/transactions"
+      }
+    },
+    {
+      "name": "Transfers - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"from_account_number\": \"{{account_number}}\",\n  \"to_account_number\": \"{{second_account_number}}\",\n  \"amount\": \"50.00\",\n  \"description\": \"tasarruf hesabina aktarim\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Accounts - Freeze",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/accounts/{{second_account_number}}/freeze"
+      }
+    },
+    {
+      "name": "Accounts - Unfreeze",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/accounts/{{second_account_number}}/unfreeze"
+      }
+    },
+    {
+      "name": "NEGATIVE - Withdraw more than balance",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400 (insufficient funds)', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/accounts/{{account_number}}/withdraw",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"999999.00\"\n}"
+        }
+      }
+    },
+    {
+      "name": "NEGATIVE - Deposit negative amount",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422 (validation error)', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{base_url}}/accounts/{{account_number}}/deposit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": \"-10.00\"\n}"
+        }
+      }
+    }
+  ]
+}
